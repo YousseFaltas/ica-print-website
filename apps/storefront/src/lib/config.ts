@@ -1,12 +1,14 @@
 import { getLocaleHeader } from "@lib/util/get-locale-header"
 import Medusa, { FetchArgs, FetchInput } from "@medusajs/js-sdk"
 
-// Defaults to standard port for Medusa server
-let MEDUSA_BACKEND_URL = "http://localhost:9000"
-
-if (process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL) {
-  MEDUSA_BACKEND_URL = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL
-}
+// Browser requests use the host-published URL; server requests use Compose DNS.
+const PUBLIC_BACKEND_URL =
+  process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000"
+const INTERNAL_BACKEND_URL = process.env.MEDUSA_BACKEND_INTERNAL_URL
+const MEDUSA_BACKEND_URL =
+  typeof window === "undefined" && INTERNAL_BACKEND_URL
+    ? INTERNAL_BACKEND_URL
+    : PUBLIC_BACKEND_URL
 
 export const sdk = new Medusa({
   baseUrl: MEDUSA_BACKEND_URL,
