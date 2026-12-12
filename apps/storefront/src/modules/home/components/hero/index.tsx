@@ -9,20 +9,20 @@ const Hero = () => {
             level="h1"
             className="text-3xl leading-10 text-ui-fg-base font-normal"
           >
-            Ecommerce Starter Template
+            ICA Print Store
           </Heading>
           <Heading
             level="h2"
             className="text-3xl leading-10 text-ui-fg-subtle font-normal"
           >
-            Powered by Medusa and Next.js
+            Powered by Faltas
           </Heading>
         </span>
-        <a href="https://github.com/medusajs/dtc-starter" target="_blank">
+        {/* <a href="https://github.com/medusajs/dtc-starter" target="_blank">
           <Button variant="secondary">
             View on GitHub <Github />
           </Button>
-        </a>
+        </a> */}
       </div>
     </div>
   );
