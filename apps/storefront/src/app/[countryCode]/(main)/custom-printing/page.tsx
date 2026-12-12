@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 
 import { STORE_NAME } from "@lib/util/site"
 import { Heading, Text } from "@modules/common/components/ui"
+import Faq from "@modules/custom-printing/components/faq"
 import HowItWorks from "@modules/custom-printing/components/how-it-works"
 import StlFileSelector from "@modules/custom-printing/components/stl-file-selector"
 
@@ -24,6 +25,7 @@ export default function CustomPrintingPage() {
         <StlFileSelector />
       </section>
       <HowItWorks />
+      <Faq />
     </>
   )
 }

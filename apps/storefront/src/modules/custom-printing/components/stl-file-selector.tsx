@@ -2,26 +2,13 @@
 
 import { DocumentText } from "@medusajs/icons"
 import { Button, Text, clx } from "@modules/common/components/ui"
+import { useSelectedModel } from "@modules/custom-printing/context/selected-model"
+import { formatFileSize } from "@modules/custom-printing/utils/format-file-size"
+import { useParams, useRouter } from "next/navigation"
 import { useId, useRef, useState, type DragEvent } from "react"
 
 const DEFAULT_MAX_FILE_SIZE_MB = 25
 const BYTES_PER_MB = 1_000_000
-
-function formatFileSize(bytes: number) {
-  if (bytes >= BYTES_PER_MB) {
-    return `${(bytes / BYTES_PER_MB).toLocaleString(undefined, {
-      maximumFractionDigits: 2,
-    })} MB`
-  }
-
-  if (bytes >= 1_000) {
-    return `${(bytes / 1_000).toLocaleString(undefined, {
-      maximumFractionDigits: 2,
-    })} KB`
-  }
-
-  return `${bytes} B`
-}
 
 function getFileError(file: File, maxFileSizeMb: number) {
   if (!file.name.toLowerCase().endsWith(".stl")) {
@@ -41,14 +28,21 @@ function getFileError(file: File, maxFileSizeMb: number) {
 
 export default function StlFileSelector({
   maxFileSizeMb = DEFAULT_MAX_FILE_SIZE_MB,
+  navigateOnSelect = true,
+  variant = "default",
 }: {
   maxFileSizeMb?: number
+  navigateOnSelect?: boolean
+  variant?: "default" | "compact"
 }) {
   const inputRef = useRef<HTMLInputElement>(null)
   const helpId = useId()
-  const [file, setFile] = useState<File | null>(null)
+  const router = useRouter()
+  const { countryCode } = useParams()
+  const { file, setFile } = useSelectedModel()
   const [error, setError] = useState<string | null>(null)
   const [isDragging, setIsDragging] = useState(false)
+  const isCompact = variant === "compact"
 
   function selectFiles(files: FileList | null) {
     if (!files?.length) {
@@ -64,8 +58,15 @@ export default function StlFileSelector({
     const nextError = getFileError(nextFile, maxFileSizeMb)
 
     setError(nextError)
-    if (!nextError) {
-      setFile(nextFile)
+    if (nextError) {
+      return
+    }
+
+    setFile(nextFile)
+
+    if (navigateOnSelect) {
+      const code = Array.isArray(countryCode) ? countryCode[0] : countryCode
+      router.push(`/${code}/custom-printing/configure`)
     }
   }
 
@@ -99,7 +100,10 @@ export default function StlFileSelector({
   return (
     <div
       className={clx(
-        "flex flex-col items-center gap-4 rounded-rounded border border-dashed px-4 py-10 text-center small:px-8",
+        "flex flex-col gap-4 rounded-rounded border border-dashed text-center",
+        isCompact
+          ? "items-stretch px-3 py-4"
+          : "items-center px-4 py-10 small:px-8",
         isDragging
           ? "border-ui-fg-base bg-ui-bg-subtle"
           : "border-ui-border-base"
@@ -108,10 +112,14 @@ export default function StlFileSelector({
       onDragLeave={handleDragLeave}
       onDrop={handleDrop}
     >
-      <DocumentText aria-hidden="true" className="h-8 w-8 text-ui-fg-subtle" />
+      {!isCompact && (
+        <DocumentText aria-hidden="true" className="h-8 w-8 text-ui-fg-subtle" />
+      )}
       <div>
         <Text className="font-medium text-ui-fg-base">
-          Drag and drop your STL file here
+          {isCompact
+            ? "Replace your STL file"
+            : "Drag and drop your STL file here"}
         </Text>
         <Text id={helpId} className="mt-1 text-ui-fg-subtle">
           One STL file, up to {maxFileSizeMb} MB.
@@ -131,6 +139,8 @@ export default function StlFileSelector({
       />
       <Button
         type="button"
+        variant={isCompact ? "secondary" : "primary"}
+        size={isCompact ? "small" : "medium"}
         aria-describedby={helpId}
         onClick={() => inputRef.current?.click()}
       >

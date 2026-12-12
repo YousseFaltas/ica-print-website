@@ -44,6 +44,11 @@ yarn-error.log*
 .turbo
 .vscode
 
+# Agent skills (local installs)
+.agents/
+skills-lock.json
+.cursor/skills/
+
 # vercel
 .vercel
 
