@@ -87,3 +87,14 @@ docker compose -f compose.dev.yaml ps
 ```
 
 The `ps` output shows each service's health status. The storefront is at [http://localhost:8000](http://localhost:8000).
+
+## Rebuild after dependency or Docker changes
+
+The development Dockerfiles install dependencies inside the image. After changing `pnpm-lock.yaml`, app `package.json` files, or a `Dockerfile.dev`, rebuild so containers are not left with broken workspace links:
+
+```bash
+docker compose -f compose.dev.yaml build --no-cache backend storefront
+docker compose -f compose.dev.yaml up -d
+```
+
+Do not rely on copying host `node_modules` into the image. A root `.dockerignore` excludes them; each Dockerfile also re-runs `pnpm install --frozen-lockfile` after copying app source.

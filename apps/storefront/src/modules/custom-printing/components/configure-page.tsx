@@ -6,7 +6,7 @@ import { useSelectedModel } from "@modules/custom-printing/context/selected-mode
 import { useParams, useRouter } from "next/navigation"
 import { useEffect } from "react"
 
-import ModelViewerPlaceholder from "./model-viewer-placeholder"
+import ModelViewer from "./model-viewer"
 import PrintConfigurationPlaceholder from "./print-configuration-placeholder"
 import QuotationPlaceholder from "./quotation-placeholder"
 import StlFileSelector from "./stl-file-selector"
@@ -50,7 +50,7 @@ export default function ConfigurePage() {
             Back to upload
           </LocalizedClientLink>
         </div>
-        <ModelViewerPlaceholder file={file} />
+        <ModelViewer file={file} />
       </div>
 
       <aside className="flex w-full flex-col gap-y-8 py-8 small:sticky small:top-48 small:max-w-[300px] small:py-0 small:pl-8">

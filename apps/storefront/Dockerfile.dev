@@ -12,6 +12,10 @@ RUN pnpm install --frozen-lockfile
 
 COPY apps/storefront ./apps/storefront
 
+# Re-link workspace packages after COPY so host node_modules cannot overwrite
+# the image's pnpm store symlinks.
+RUN pnpm install --frozen-lockfile
+
 WORKDIR /app/apps/storefront
 
 EXPOSE 8000
