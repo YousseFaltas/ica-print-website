@@ -1,3 +1,4 @@
+import { PrintConfigurationProvider } from "@modules/custom-printing/context/print-configuration"
 import { SelectedModelProvider } from "@modules/custom-printing/context/selected-model"
 
 export default function CustomPrintingLayout({
@@ -5,5 +6,9 @@ export default function CustomPrintingLayout({
 }: {
   children: React.ReactNode
 }) {
-  return <SelectedModelProvider>{children}</SelectedModelProvider>
+  return (
+    <SelectedModelProvider>
+      <PrintConfigurationProvider>{children}</PrintConfigurationProvider>
+    </SelectedModelProvider>
+  )
 }

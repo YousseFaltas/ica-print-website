@@ -5,14 +5,10 @@ import { Button } from "@modules/common/components/ui"
 export default function ModelViewerControls({
   onReset,
   onFit,
-  onToggleFullscreen,
-  isFullscreen,
   disabled,
 }: {
   onReset: () => void
   onFit: () => void
-  onToggleFullscreen: () => void
-  isFullscreen: boolean
   disabled?: boolean
 }) {
   return (
@@ -34,15 +30,6 @@ export default function ModelViewerControls({
         onClick={onFit}
       >
         Fit model
-      </Button>
-      <Button
-        type="button"
-        variant="secondary"
-        size="small"
-        disabled={disabled}
-        onClick={onToggleFullscreen}
-      >
-        {isFullscreen ? "Exit fullscreen" : "Fullscreen"}
       </Button>
     </div>
   )

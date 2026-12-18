@@ -12,6 +12,7 @@ export type ModelViewerCanvasApi = {
 
 type ModelViewerCanvasProps = {
   geometry: BufferGeometry
+  colorHex: string
   apiRef: MutableRefObject<ModelViewerCanvasApi | null>
 }
 
@@ -47,16 +48,27 @@ function FitBridge({
   return null
 }
 
-function StlMesh({ geometry }: { geometry: BufferGeometry }) {
+function StlMesh({
+  geometry,
+  colorHex,
+}: {
+  geometry: BufferGeometry
+  colorHex: string
+}) {
   return (
     <mesh geometry={geometry} castShadow receiveShadow>
-      <meshStandardMaterial color="#9ca3af" metalness={0.05} roughness={0.65} />
+      <meshStandardMaterial
+        color={colorHex}
+        metalness={0.05}
+        roughness={0.65}
+      />
     </mesh>
   )
 }
 
 export default function ModelViewerCanvas({
   geometry,
+  colorHex,
   apiRef,
 }: ModelViewerCanvasProps) {
   return (
@@ -74,7 +86,7 @@ export default function ModelViewerCanvas({
       <directionalLight position={[-60, 40, -40]} intensity={0.35} />
 
       <Bounds fit clip observe margin={1.35}>
-        <StlMesh geometry={geometry} />
+        <StlMesh geometry={geometry} colorHex={colorHex} />
         <FitBridge apiRef={apiRef} />
       </Bounds>
 

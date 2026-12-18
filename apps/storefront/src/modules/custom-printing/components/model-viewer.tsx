@@ -1,6 +1,7 @@
 "use client"
 
 import { Text } from "@modules/common/components/ui"
+import { usePrintConfiguration } from "@modules/custom-printing/context/print-configuration"
 import { isWebGLAvailable } from "@modules/custom-printing/utils/is-webgl-available"
 import {
   disposeGeometry,
@@ -20,24 +21,26 @@ import type { ModelViewerCanvasApi } from "./model-viewer-canvas"
 const ModelViewerCanvas = dynamic(() => import("./model-viewer-canvas"), {
   ssr: false,
   loading: () => (
-    <div className="flex h-full min-h-[280px] items-center justify-center small:min-h-[420px]">
+    <div className="flex h-full min-h-[320px] items-center justify-center small:min-h-[480px]">
       <Text className="text-ui-fg-subtle">Loading 3D viewer…</Text>
     </div>
   ),
 })
 
 export default function ModelViewer({ file }: { file: File }) {
-  const containerRef = useRef<HTMLDivElement>(null)
   const apiRef = useRef<ModelViewerCanvasApi | null>(null)
   const geometryRef = useRef<BufferGeometry | null>(null)
   const loadedKeyRef = useRef<string | null>(null)
+  const {
+    selectedColorHex,
+    setDimensions: setConfigDimensions,
+  } = usePrintConfiguration()
 
   const [webglSupported] = useState(() => isWebGLAvailable())
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [geometry, setGeometry] = useState<BufferGeometry | null>(null)
   const [dimensions, setDimensions] = useState<ModelDimensionsMm | null>(null)
-  const [isFullscreen, setIsFullscreen] = useState(false)
 
   useEffect(() => {
     const fileKey = getFileKey(file)
@@ -92,6 +95,10 @@ export default function ModelViewer({ file }: { file: File }) {
   }, [file])
 
   useEffect(() => {
+    setConfigDimensions(dimensions)
+  }, [dimensions, setConfigDimensions])
+
+  useEffect(() => {
     return () => {
       disposeGeometry(geometryRef.current)
       geometryRef.current = null
@@ -99,43 +106,12 @@ export default function ModelViewer({ file }: { file: File }) {
     }
   }, [])
 
-  useEffect(() => {
-    function handleFullscreenChange() {
-      setIsFullscreen(document.fullscreenElement === containerRef.current)
-    }
-
-    document.addEventListener("fullscreenchange", handleFullscreenChange)
-    return () => {
-      document.removeEventListener("fullscreenchange", handleFullscreenChange)
-    }
-  }, [])
-
-  async function toggleFullscreen() {
-    const node = containerRef.current
-    if (!node) {
-      return
-    }
-
-    try {
-      if (document.fullscreenElement === node) {
-        await document.exitFullscreen()
-      } else {
-        await node.requestFullscreen()
-      }
-    } catch {
-      setError("Fullscreen is not available in this browser.")
-    }
-  }
-
   const canInteract = Boolean(geometry) && !isLoading && !error && webglSupported
 
   return (
     <div>
-      <div
-        ref={containerRef}
-        className="relative overflow-hidden rounded-rounded border border-ui-border-base bg-ui-bg-subtle"
-      >
-        <div className="h-[280px] w-full small:h-[420px]">
+      <div className="relative overflow-hidden rounded-rounded border border-ui-border-base bg-ui-bg-subtle">
+        <div className="h-[320px] w-full small:h-[min(70vh,640px)]">
           {!webglSupported ? (
             <div className="flex h-full items-center justify-center px-4 text-center">
               <Text className="text-ui-fg-subtle">
@@ -158,6 +134,7 @@ export default function ModelViewer({ file }: { file: File }) {
             <ModelViewerCanvas
               key={getFileKey(file)}
               geometry={geometry}
+              colorHex={selectedColorHex}
               apiRef={apiRef}
             />
           ) : null}
@@ -168,10 +145,8 @@ export default function ModelViewer({ file }: { file: File }) {
 
       <ModelViewerControls
         disabled={!canInteract}
-        isFullscreen={isFullscreen}
         onReset={() => apiRef.current?.reset()}
         onFit={() => apiRef.current?.fit()}
-        onToggleFullscreen={toggleFullscreen}
       />
 
       {error && webglSupported && (
