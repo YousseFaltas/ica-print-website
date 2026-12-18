@@ -12,6 +12,10 @@ RUN pnpm install --frozen-lockfile
 
 COPY apps/backend ./apps/backend
 
+# Re-link workspace packages after COPY so host node_modules cannot overwrite
+# the image's pnpm store symlinks (breaks `medusa develop` resolution).
+RUN pnpm install --frozen-lockfile
+
 WORKDIR /app/apps/backend
 
 EXPOSE 9000

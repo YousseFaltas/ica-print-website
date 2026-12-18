@@ -1,0 +1,16 @@
+**/node_modules
+**/.next
+**/.medusa
+**/.turbo
+**/dist
+**/coverage
+.git
+.agents
+.cursor
+*.md
+!apps/backend/README.md
+.env
+**/.env
+!**/.env.template
+!**/.env.docker
+apps/storefront/tsconfig.tsbuildinfo

@@ -19,6 +19,7 @@ coverage
 # Next.js
 **/.next/
 **/out/
+/apps/storefront/next-env.d.ts
 
 # Production
 **/build
@@ -42,6 +43,11 @@ yarn-error.log*
 # Turbo
 .turbo
 .vscode
+
+# Agent skills (local installs)
+.agents/
+skills-lock.json
+.cursor/skills/
 
 # vercel
 .vercel
