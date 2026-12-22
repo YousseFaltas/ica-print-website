@@ -1,17 +1,38 @@
 import { listCategories } from "@lib/data/categories";
 import { listCollections } from "@lib/data/collections";
+import { listIcaCatalogProducts } from "@lib/data/ica-catalog";
+import { getLocale } from "@lib/data/locale-actions";
+import { getDictionary } from "@lib/i18n/dictionaries";
 import { Text, clx } from "@modules/common/components/ui";
 
 import LocalizedClientLink from "@modules/common/components/localized-client-link";
 
 export default async function Footer() {
-  const [{ collections }, productCategories] = await Promise.all([
+  const [{ collections }, storedCategories, locale, catalog] = await Promise.all([
     listCollections({ fields: "id,handle,title" }),
     listCategories({
       fields:
         "id,name,handle,parent_category_id,category_children.id,category_children.name,category_children.handle",
     }),
+    getLocale(),
+    listIcaCatalogProducts({ limit: 1 }),
   ]);
+  const dictionary = getDictionary(locale);
+  const icaCategoryIds = new Set(
+    catalog.facets.categories.map((category) => category.id)
+  );
+  const productCategories = (storedCategories ?? [])
+    .filter(
+      (category) =>
+        icaCategoryIds.has(category.id) ||
+        category.category_children?.some((child) => icaCategoryIds.has(child.id))
+    )
+    .map((category) => ({
+      ...category,
+      category_children: category.category_children?.filter((child) =>
+        icaCategoryIds.has(child.id)
+      ),
+    }));
 
   return (
     <footer className="border-t border-ui-border-base w-full">
@@ -29,7 +50,7 @@ export default async function Footer() {
             {productCategories && productCategories?.length > 0 && (
               <div className="flex flex-col gap-y-2">
                 <span className="txt-small-plus txt-ui-fg-base">
-                  Categories
+                  {dictionary.nav.categories}
                 </span>
                 <ul
                   className="grid grid-cols-1 gap-2"
@@ -63,7 +84,7 @@ export default async function Footer() {
                           {c.name}
                         </LocalizedClientLink>
                         {children && (
-                          <ul className="grid grid-cols-1 ml-3 gap-2">
+                          <ul className="grid grid-cols-1 ms-3 gap-2">
                             {children &&
                               children.map((child) => (
                                 <li key={child.id}>
@@ -87,7 +108,7 @@ export default async function Footer() {
             {collections && collections.length > 0 && (
               <div className="flex flex-col gap-y-2">
                 <span className="txt-small-plus txt-ui-fg-base">
-                  Collections
+                  {dictionary.nav.collections}
                 </span>
                 <ul
                   className={clx(
@@ -112,7 +133,7 @@ export default async function Footer() {
             )}
             <div className="flex flex-col gap-y-2">
               <span className="txt-small-plus txt-ui-fg-base">
-                Customer service
+                {dictionary.nav.customerService}
               </span>
               <ul className="grid grid-cols-1 gap-y-2 text-ui-fg-subtle txt-small">
                 <li>
@@ -120,7 +141,7 @@ export default async function Footer() {
                     className="hover:text-ui-fg-base"
                     href="/shipping"
                   >
-                    Shipping information
+                    {dictionary.nav.shippingInformation}
                   </LocalizedClientLink>
                 </li>
                 <li>
@@ -128,7 +149,7 @@ export default async function Footer() {
                     className="hover:text-ui-fg-base"
                     href="/returns"
                   >
-                    Return policy
+                    {dictionary.nav.returnPolicy}
                   </LocalizedClientLink>
                 </li>
                 <li>
@@ -136,7 +157,7 @@ export default async function Footer() {
                     className="hover:text-ui-fg-base"
                     href="/terms"
                   >
-                    Terms of service
+                    {dictionary.nav.terms}
                   </LocalizedClientLink>
                 </li>
                 <li>
@@ -144,7 +165,7 @@ export default async function Footer() {
                     className="hover:text-ui-fg-base"
                     href="/privacy"
                   >
-                    Privacy policy
+                    {dictionary.nav.privacy}
                   </LocalizedClientLink>
                 </li>
                 <li>
@@ -152,7 +173,7 @@ export default async function Footer() {
                     className="hover:text-ui-fg-base"
                     href="/contact"
                   >
-                    Contact
+                    {dictionary.nav.contact}
                   </LocalizedClientLink>
                 </li>
                 <li>
@@ -160,7 +181,7 @@ export default async function Footer() {
                     className="hover:text-ui-fg-base"
                     href="/search"
                   >
-                    Search
+                    {dictionary.nav.search}
                   </LocalizedClientLink>
                 </li>
               </ul>
@@ -169,7 +190,7 @@ export default async function Footer() {
         </div>
         <div className="flex w-full mb-16 justify-between text-ui-fg-muted">
           <Text className="txt-compact-small">
-            © {new Date().getFullYear()} ICA Print Store. All rights reserved.
+            © {new Date().getFullYear()} ICA Print Store. {dictionary.nav.rights}
           </Text>
         </div>
       </div>

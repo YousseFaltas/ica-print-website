@@ -60,6 +60,9 @@ module.exports = {
       fontFamily: {
         sans: [
           "Inter",
+          "Noto Sans Arabic",
+          "Tahoma",
+          "Arial",
           "-apple-system",
           "BlinkMacSystemFont",
           "Segoe UI",

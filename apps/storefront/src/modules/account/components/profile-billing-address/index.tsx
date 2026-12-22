@@ -19,16 +19,11 @@ const ProfileBillingAddress: React.FC<MyInformationProps> = ({
   regions,
 }) => {
   const regionOptions = useMemo(() => {
-    return (
-      regions
-        ?.map((region) => {
-          return region.countries?.map((country) => ({
-            value: country.iso_2,
-            label: country.display_name,
-          }))
-        })
-        .flat() || []
-    )
+    const egypt = regions
+      ?.flatMap((region) => region.countries ?? [])
+      .find((country) => country.iso_2?.toLowerCase() === "eg")
+
+    return [{ value: "eg", label: egypt?.display_name || "Egypt" }]
   }, [regions])
 
   const [successState, setSuccessState] = React.useState(false)
@@ -169,7 +164,7 @@ const ProfileBillingAddress: React.FC<MyInformationProps> = ({
           />
           <NativeSelect
             name="country_code"
-            defaultValue={billingAddress?.country_code || undefined}
+            defaultValue="eg"
             required
             data-testid="billing-country-code-select"
           >

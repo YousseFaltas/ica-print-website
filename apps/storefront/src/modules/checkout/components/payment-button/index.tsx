@@ -10,6 +10,8 @@ import React, { useState } from "react"
 import ErrorMessage from "../error-message"
 import { getPaymentErrorMessage } from "@lib/util/payment-error"
 import AdyenPaymentButton from "./adyen-payment-button"
+import { useLocale } from "@lib/i18n/locale-context"
+import { useIcaCartReview } from "@modules/cart/components/ica-cart-review/context"
 
 type PaymentButtonProps = {
   cart: HttpTypes.StoreCart
@@ -20,6 +22,7 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
   cart,
   "data-testid": dataTestId,
 }) => {
+  const { dictionary } = useLocale()
   const notReady =
     !cart ||
     !cart.shipping_address ||
@@ -51,7 +54,7 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
         <ManualTestPaymentButton notReady={notReady} data-testid={dataTestId} />
       )
     default:
-      return <Button disabled>Select a payment method</Button>
+      return <Button disabled>{dictionary.checkout.selectPaymentMethod}</Button>
   }
 }
 
@@ -64,6 +67,7 @@ const StripePaymentButton = ({
   notReady: boolean
   "data-testid"?: string
 }) => {
+  const { dictionary } = useLocale()
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
@@ -160,7 +164,7 @@ const StripePaymentButton = ({
         isLoading={submitting}
         data-testid={dataTestId}
       >
-        Place order
+        {dictionary.checkout.placeOrder}
       </Button>
       <ErrorMessage
         error={errorMessage}
@@ -171,6 +175,9 @@ const StripePaymentButton = ({
 }
 
 const ManualTestPaymentButton = ({ notReady }: { notReady: boolean }) => {
+  const { dictionary } = useLocale()
+  const { review } = useIcaCartReview()
+  const blocked = Boolean(review?.has_issues)
   const [submitting, setSubmitting] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
@@ -193,14 +200,20 @@ const ManualTestPaymentButton = ({ notReady }: { notReady: boolean }) => {
   return (
     <>
       <Button
-        disabled={notReady}
+        disabled={notReady || blocked}
         isLoading={submitting}
         onClick={handlePayment}
         size="large"
         data-testid="submit-order-button"
       >
-        Place order
+        {dictionary.checkout.placeOrder}
       </Button>
+      {blocked && (
+        <ErrorMessage
+          error={dictionary.cart.resolveIssues}
+          data-testid="checkout-issues-message"
+        />
+      )}
       <ErrorMessage
         error={errorMessage}
         data-testid="manual-payment-error-message"

@@ -1,4 +1,5 @@
 import { HttpTypes } from "@medusajs/types"
+import PlaceholderImage from "@modules/common/icons/placeholder-image"
 import { Container } from "@modules/common/components/ui"
 import Image from "next/image"
 
@@ -7,10 +8,22 @@ type ImageGalleryProps = {
 }
 
 const ImageGallery = ({ images }: ImageGalleryProps) => {
+  const visibleImages = images.filter((image) => !!image.url)
+
   return (
     <div className="flex items-start relative">
       <div className="flex flex-col flex-1 small:mx-16 gap-y-4">
-        {images.map((image, index) => {
+        {visibleImages.length === 0 && (
+          <Container
+            className="relative aspect-[29/34] w-full overflow-hidden bg-ui-bg-subtle"
+            data-testid="image-gallery-placeholder"
+          >
+            <div className="absolute inset-0 flex items-center justify-center text-ui-fg-muted">
+              <PlaceholderImage size={48} />
+            </div>
+          </Container>
+        )}
+        {visibleImages.map((image, index) => {
           return (
             <Container
               key={image.id}

@@ -4,6 +4,7 @@ import { Table } from "@modules/common/components/ui"
 
 import Divider from "@modules/common/components/divider"
 import Item from "@modules/order/components/item"
+import IcaOrderPreparation from "@modules/order/components/ica-order-preparation"
 import SkeletonLineItem from "@modules/skeletons/components/skeleton-line-item"
 
 type ItemsProps = {
@@ -37,6 +38,9 @@ const Items = ({ order }: ItemsProps) => {
               })}
         </Table.Body>
       </Table>
+      <div className="mt-4">
+        <IcaOrderPreparation order={order} />
+      </div>
     </div>
   )
 }

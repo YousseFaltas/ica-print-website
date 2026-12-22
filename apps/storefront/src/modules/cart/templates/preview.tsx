@@ -5,6 +5,8 @@ import { HttpTypes } from "@medusajs/types"
 import { Table, clx } from "@modules/common/components/ui"
 
 import Item from "@modules/cart/components/item"
+import IcaPreparationSummaryView from "@modules/cart/components/ica-preparation-summary"
+import { useIcaCartReview } from "@modules/cart/components/ica-cart-review/context"
 import SkeletonLineItem from "@modules/skeletons/components/skeleton-line-item"
 
 type ItemsTemplateProps = {
@@ -14,6 +16,7 @@ type ItemsTemplateProps = {
 const ItemsPreviewTemplate = ({ cart }: ItemsTemplateProps) => {
   const items = cart.items
   const hasOverflow = items && items.length > 4
+  const { review } = useIcaCartReview()
 
   return (
     <div
@@ -44,6 +47,9 @@ const ItemsPreviewTemplate = ({ cart }: ItemsTemplateProps) => {
               })}
         </Table.Body>
       </Table>
+      <div className="mt-4">
+        <IcaPreparationSummaryView preparation={review?.preparation} />
+      </div>
     </div>
   )
 }

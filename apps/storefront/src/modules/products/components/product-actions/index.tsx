@@ -2,18 +2,17 @@
 
 import { addToCart } from "@lib/data/cart"
 import { useIntersection } from "@lib/hooks/use-in-view"
+import { formatEgp, localizedText } from "@lib/i18n/dictionaries"
+import { useLocale } from "@lib/i18n/locale-context"
 import { notifyCartUpdated } from "@lib/util/cart-events"
-import { isVariantInStock } from "@lib/util/inventory"
 import { HttpTypes } from "@medusajs/types"
 import { Button } from "@modules/common/components/ui"
-import Divider from "@modules/common/components/divider"
-import OptionSelect from "@modules/products/components/product-actions/option-select"
-import { isEqual } from "lodash"
-import { useParams, usePathname } from "next/navigation"
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react"
-import ProductPrice from "../product-price"
+import { FormEvent, useRef } from "react"
+import { useParams } from "next/navigation"
+import QuantitySelector from "../ica-selection/quantity"
+import { useIcaSelection } from "../ica-selection/context"
+import { CombinationSwatches } from "../ica-swatch"
 import MobileActions from "./mobile-actions"
-import { useRouter } from "next/navigation"
 
 type ProductActionsProps = {
   product: HttpTypes.StoreProduct
@@ -21,113 +20,186 @@ type ProductActionsProps = {
   disabled?: boolean
 }
 
-const optionsAsKeymap = (
-  variantOptions: HttpTypes.StoreProductVariant["options"]
-) => {
-  return variantOptions?.reduce((acc: Record<string, string>, varopt) => {
-    if (varopt.option_id) acc[varopt.option_id] = varopt.value
-    return acc
-  }, {})
-}
+export const ADD_TO_CART_FORM_ID = "ica-add-to-cart"
 
-const getDefaultVariant = (product: HttpTypes.StoreProduct) =>
-  product.variants?.find(isVariantInStock) ?? product.variants?.[0]
+export function usePriceLabel() {
+  const { locale, dictionary } = useLocale()
+  const { selectedVariant, selectedCombination, lowestPurchasablePrice } =
+    useIcaSelection()
 
-export default function ProductActions({
-  product,
-  disabled,
-}: ProductActionsProps) {
-  const router = useRouter()
-  const pathname = usePathname()
-  // Preselected on the server so the form posts a valid variant without JavaScript.
-  // The page is statically rendered, so `?v_id=` is applied after hydration.
-  const [options, setOptions] = useState<Record<string, string | undefined>>(
-    () => optionsAsKeymap(getDefaultVariant(product)?.options ?? null) ?? {}
-  )
-  const [isUrlVariantApplied, setIsUrlVariantApplied] = useState(false)
-  const [isAdding, setIsAdding] = useState(false)
-  const countryCode = useParams().countryCode as string
-
-  const selectedVariant = useMemo(() => {
-    if (!product.variants || product.variants.length === 0) {
-      return
-    }
-
-    return product.variants.find((v) => {
-      const variantOptions = optionsAsKeymap(v.options)
-      return isEqual(variantOptions, options)
-    })
-  }, [product.variants, options])
-
-  // update the options when a variant is selected
-  const setOptionValue = (optionId: string, value: string) => {
-    setOptions((prev) => ({
-      ...prev,
-      [optionId]: value,
-    }))
+  if (selectedCombination) {
+    const amount = selectedVariant?.calculated_price?.calculated_amount
+    return typeof amount === "number" ? formatEgp(amount, locale) : ""
   }
 
-  //check if the selected options produce a valid variant
-  const isValidVariant = useMemo(() => {
-    return product.variants?.some((v) => {
-      const variantOptions = optionsAsKeymap(v.options)
-      return isEqual(variantOptions, options)
-    })
-  }, [product.variants, options])
+  if (lowestPurchasablePrice === null) {
+    return ""
+  }
 
-  useEffect(() => {
-    const variantId = new URLSearchParams(window.location.search).get("v_id")
-    const variant = product.variants?.find((v) => v.id === variantId)
-    if (variant) {
-      setOptions(optionsAsKeymap(variant.options) ?? {})
+  return `${dictionary.product.from} ${formatEgp(lowestPurchasablePrice, locale)}`
+}
+
+export function useAvailabilityText() {
+  const { dictionary } = useLocale()
+  const { selectedCombination, combinations, hasPurchasableCombination } =
+    useIcaSelection()
+  const labels = dictionary.product
+
+  if (!hasPurchasableCombination) {
+    const reasons = new Set(
+      combinations.map((combination) => combination.availability.reason)
+    )
+    if (reasons.size === 1 && reasons.has("paused")) {
+      return labels.pausedExplanation
     }
-    setIsUrlVariantApplied(true)
-  }, [product.variants])
-
-  useEffect(() => {
-    if (!isUrlVariantApplied) {
-      return
+    if (reasons.size === 1 && reasons.has("out_of_stock")) {
+      return labels.outOfStockExplanation
     }
-
-    const params = new URLSearchParams(window.location.search)
-    const value = isValidVariant ? selectedVariant?.id : null
-
-    if (params.get("v_id") === value) {
-      return
+    if (reasons.size === 1 && reasons.has("inactive_product")) {
+      return labels.inactiveExplanation
     }
+    return labels.noneAvailable
+  }
 
-    if (value) {
-      params.set("v_id", value)
-    } else {
-      params.delete("v_id")
-    }
+  if (!selectedCombination) {
+    return labels.selectCombination
+  }
 
-    router.replace(pathname + "?" + params.toString())
-  }, [selectedVariant, isValidVariant, isUrlVariantApplied])
+  const availability = selectedCombination.availability
+  if (!availability.purchasable) {
+    if (availability.reason === "paused") return labels.pausedExplanation
+    if (availability.reason === "out_of_stock") return labels.outOfStockExplanation
+    return labels.inactiveExplanation
+  }
 
-  const inStock = useMemo(
-    () => isVariantInStock(selectedVariant),
-    [selectedVariant]
+  if (availability.mode === "ready_to_ship") {
+    const stock = availability.available_stock
+    return typeof stock === "number"
+      ? `${labels.inStock}: ${stock} ${labels.available}`
+      : labels.inStock
+  }
+
+  return labels.madeToOrder
+}
+
+export function preparationText(
+  min: number | null | undefined,
+  max: number | null | undefined,
+  businessDays: string
+) {
+  if (min == null && max == null) {
+    return null
+  }
+  if (min != null && max != null && min !== max) {
+    return `${min}–${max} ${businessDays}`
+  }
+  return `${min ?? max} ${businessDays}`
+}
+
+export function PurchaseSummary() {
+  const { locale, dictionary } = useLocale()
+  const { details, selectedCombination, combinations } = useIcaSelection()
+  const labels = dictionary.product
+  const spec = details?.print_spec
+  const availabilitySource =
+    selectedCombination ??
+    (combinations.length === 1 ? combinations[0] : null)
+
+  const preparation =
+    availabilitySource?.availability.mode === "made_to_order"
+      ? preparationText(
+          availabilitySource.availability.prep_min_days,
+          availabilitySource.availability.prep_max_days,
+          labels.businessDays
+        )
+      : availabilitySource?.availability.mode === "ready_to_ship"
+      ? labels.readyToShip
+      : null
+
+  const dimensions = spec
+    ? `${spec.dimensions_cm.length_cm} × ${spec.dimensions_cm.width_cm} × ${spec.dimensions_cm.height_cm} ${
+        locale === "ar" ? "سم" : "cm"
+      }`
+    : null
+
+  const rows = [
+    dimensions
+      ? { label: labels.dimensions, value: dimensions, testId: "ica-dimensions" }
+      : null,
+    spec?.material
+      ? {
+          label: labels.material,
+          value: localizedText(locale, spec.material, spec.material_ar),
+          testId: "ica-material",
+        }
+      : null,
+    preparation
+      ? {
+          label: labels.preparation,
+          value: preparation,
+          testId: "ica-preparation",
+        }
+      : null,
+  ].filter(Boolean) as { label: string; value: string; testId: string }[]
+
+  if (!rows.length) {
+    return null
+  }
+
+  return (
+    <dl className="flex flex-col gap-y-1 text-small-regular">
+      {rows.map((row) => (
+        <div key={row.testId} className="flex gap-x-2" data-testid={row.testId}>
+          <dt className="font-semibold">{row.label}:</dt>
+          <dd>{row.value}</dd>
+        </div>
+      ))}
+    </dl>
   )
+}
 
+export default function ProductActions({ disabled }: ProductActionsProps) {
+  const { dictionary } = useLocale()
+  const countryCode = useParams().countryCode as string
+  const labels = dictionary.product
+  const {
+    product,
+    selectedId,
+    selectedCombination,
+    quantity,
+    isAdding,
+    setIsAdding,
+    addStatus,
+    setAddStatus,
+    hasPurchasableCombination,
+  } = useIcaSelection()
+  const priceLabel = usePriceLabel()
+  const availabilityText = useAvailabilityText()
   const actionsRef = useRef<HTMLDivElement>(null)
-
   const inView = useIntersection(actionsRef, "0px")
 
-  // add the selected variant to the cart
+  const canAdd = Boolean(
+    selectedCombination?.availability.purchasable && selectedId
+  )
+
   const handleAddToCart = async () => {
-    if (!selectedVariant?.id) return null
+    if (!canAdd || !selectedId) return
 
     setIsAdding(true)
-
-    await addToCart({
-      variantId: selectedVariant.id,
-      quantity: 1,
-      countryCode,
-    })
-    notifyCartUpdated()
-
-    setIsAdding(false)
+    setAddStatus("idle")
+    try {
+      await addToCart({
+        variantId: selectedId,
+        quantity,
+        countryCode,
+      })
+      notifyCartUpdated()
+      setAddStatus("added")
+    } catch {
+      setAddStatus("error")
+    } finally {
+      setIsAdding(false)
+    }
   }
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -135,14 +207,31 @@ export default function ProductActions({
     handleAddToCart()
   }
 
+  const buttonLabel = !hasPurchasableCombination
+    ? labels.unavailable
+    : !selectedCombination
+    ? labels.selectCombination
+    : !selectedCombination.availability.purchasable
+    ? selectedCombination.availability.reason === "paused"
+      ? labels.paused
+      : selectedCombination.availability.reason === "out_of_stock"
+      ? labels.outOfStock
+      : labels.unavailable
+    : isAdding
+    ? labels.adding
+    : addStatus === "added"
+    ? labels.added
+    : labels.addToCart
+
   return (
     <>
-      <div className="flex flex-col gap-y-2" ref={actionsRef}>
+      <div className="flex flex-col gap-y-4" ref={actionsRef}>
         <form
+          id={ADD_TO_CART_FORM_ID}
           method="post"
           action={`/${countryCode}/cart/add`}
           onSubmit={handleSubmit}
-          className="flex flex-col gap-y-2"
+          className="flex flex-col gap-y-4"
           {...{
             toolname: "add_to_cart",
             tooldescription:
@@ -150,77 +239,62 @@ export default function ProductActions({
           }}
         >
           <input type="hidden" name="product_id" value={product.id} />
-          <input
-            type="hidden"
+
+          <CombinationSwatches
             name="variant_id"
-            value={isValidVariant ? selectedVariant?.id ?? "" : ""}
+            idPrefix="combination"
+            disabled={!!disabled || isAdding}
           />
-          <input type="hidden" name="quantity" value="1" />
-          <div>
-            {(product.variants?.length ?? 0) > 1 && (
-              <div className="flex flex-col gap-y-4">
-                {(product.options || []).map((option) => {
-                  return (
-                    <div key={option.id}>
-                      <OptionSelect
-                        option={option}
-                        current={options[option.id]}
-                        updateOption={setOptionValue}
-                        title={option.title ?? ""}
-                        name={`options[${option.id}]`}
-                        data-testid="product-options"
-                        disabled={!!disabled || isAdding}
-                      />
-                    </div>
-                  )
-                })}
-                <Divider />
-              </div>
-            )}
+
+          <div
+            className="text-xl-semi text-ui-fg-base"
+            data-testid="product-price"
+            data-value={
+              selectedCombination
+                ? selectedCombination &&
+                  product.variants?.find((variant) => variant.id === selectedId)
+                    ?.calculated_price?.calculated_amount
+                : undefined
+            }
+          >
+            {priceLabel}
           </div>
 
-          <ProductPrice product={product} variant={selectedVariant} />
+          <p
+            className="text-small-regular text-ui-fg-subtle"
+            data-testid="product-availability"
+            aria-live="polite"
+          >
+            {availabilityText}
+          </p>
 
-          {selectedVariant && isValidVariant && (
-            <p
-              className="text-small-regular text-ui-fg-subtle"
-              data-testid="product-availability"
-            >
-              {inStock ? "In stock" : "Out of stock"}
-            </p>
-          )}
+          <QuantitySelector id="product-quantity" />
 
           <Button
             type="submit"
-            disabled={
-              !inStock ||
-              !selectedVariant ||
-              !!disabled ||
-              isAdding ||
-              !isValidVariant
-            }
+            disabled={!canAdd || !!disabled || isAdding}
             variant="primary"
-            className="w-full h-10"
-            isLoading={isAdding}
+            className="w-full min-h-11"
             data-testid="add-product-button"
           >
-            {!selectedVariant
-              ? "Select variant"
-              : !inStock || !isValidVariant
-              ? "Out of stock"
-              : "Add to cart"}
+            {buttonLabel}
           </Button>
+
+          {addStatus === "error" && (
+            <p className="text-small-regular text-rose-600" role="alert">
+              {labels.addError}
+            </p>
+          )}
+
+          <PurchaseSummary />
         </form>
+
         <MobileActions
-          product={product}
-          variant={selectedVariant}
-          options={options}
-          updateOptions={setOptionValue}
-          inStock={inStock}
-          handleAddToCart={handleAddToCart}
-          isAdding={isAdding}
           show={!inView}
-          optionsDisabled={!!disabled || isAdding}
+          buttonLabel={buttonLabel}
+          canAdd={canAdd && !disabled}
+          onAddToCart={handleAddToCart}
+          priceLabel={priceLabel}
         />
       </div>
     </>

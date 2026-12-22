@@ -5,7 +5,7 @@ const BACKEND_URL =
   process.env.MEDUSA_BACKEND_INTERNAL_URL ||
   process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL
 const PUBLISHABLE_API_KEY = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
-const DEFAULT_REGION = process.env.NEXT_PUBLIC_DEFAULT_REGION || "dk"
+const DEFAULT_REGION = "eg"
 
 const regionMapCache = {
   regionMap: new Map<string, HttpTypes.StoreRegion>(),
@@ -111,18 +111,11 @@ export async function middleware(request: NextRequest) {
 
   const regionMap = await getRegionMap(cacheId)
   const countryCode = await getCountryCode(request, regionMap)
-
-  // if the country code is available, use it, otherwise use the default region
-  const country = countryCode || DEFAULT_REGION
+  const country = DEFAULT_REGION
   const firstPathSegment = request.nextUrl.pathname.split("/")[1]?.toLowerCase()
-  const urlHasCountry = firstPathSegment === country.toLowerCase()
+  const queryString = request.nextUrl.search || ""
 
-  // Serve the default region at "/" instead of redirecting, so agents and
-  // crawlers get the storefront content directly from the root URL.
-  if (urlHasCountry || request.nextUrl.pathname === "/") {
-    const response = urlHasCountry
-      ? NextResponse.next()
-      : NextResponse.rewrite(new URL(`/${country}`, request.url))
+  const withCacheCookie = (response: NextResponse) => {
     if (!cacheIdCookie) {
       response.cookies.set("_medusa_cache_id", cacheId, {
         maxAge: 60 * 60 * 24,
@@ -131,13 +124,32 @@ export async function middleware(request: NextRequest) {
     return response
   }
 
-  // if the url doesn't have the country, redirect to it
-  const redirectPath =
-    request.nextUrl.pathname === "/" ? "" : request.nextUrl.pathname
-  const queryString = request.nextUrl.search || ""
-  const redirectUrl = `${request.nextUrl.origin}/${country}${redirectPath}${queryString}`
+  // The store sells only in Egypt. Keep /eg and serve it at "/".
+  if (firstPathSegment === country) {
+    return withCacheCookie(NextResponse.next())
+  }
 
-  return NextResponse.redirect(redirectUrl, 307)
+  if (request.nextUrl.pathname === "/") {
+    return withCacheCookie(
+      NextResponse.rewrite(new URL(`/${country}${queryString}`, request.url))
+    )
+  }
+
+  const isOtherCountrySegment =
+    Boolean(firstPathSegment) &&
+    (/^[a-z]{2}$/.test(firstPathSegment) ||
+      regionMap.has(firstPathSegment) ||
+      firstPathSegment === countryCode)
+
+  const restPath = isOtherCountrySegment
+    ? request.nextUrl.pathname.slice(firstPathSegment.length + 1)
+    : request.nextUrl.pathname
+
+  const redirectUrl = `${request.nextUrl.origin}/${country}${
+    restPath === "/" ? "" : restPath
+  }${queryString}`
+
+  return withCacheCookie(NextResponse.redirect(redirectUrl, 307))
 }
 
 export const config = {

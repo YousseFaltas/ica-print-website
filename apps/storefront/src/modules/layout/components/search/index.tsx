@@ -18,12 +18,14 @@ import useToggleState from "@lib/hooks/use-toggle-state"
 import { PRODUCT_INDEX_NAME, searchClient } from "@lib/search-client"
 import { Text } from "@modules/common/components/ui"
 import SearchDrawer from "./drawer"
+import { useLocale } from "@lib/i18n/locale-context"
 import SearchHit, { ProductHit } from "./hit"
 
 const HITS_PER_PAGE = 12
 const DEBOUNCE_MS = 250
 
 const SearchPanel = ({ onNavigate }: { onNavigate: () => void }) => {
+  const { dictionary } = useLocale()
   const timer = useRef<number | undefined>(undefined)
 
   const queryHook = useCallback(
@@ -58,8 +60,8 @@ const SearchPanel = ({ onNavigate }: { onNavigate: () => void }) => {
             setInputValue(event.target.value)
             refine(event.target.value)
           }}
-          placeholder="Search products"
-          aria-label="Search products"
+          placeholder={dictionary.catalog.searchProducts}
+          aria-label={dictionary.catalog.searchProducts}
           autoFocus
           className="txt-medium w-full bg-transparent py-4 text-ui-fg-base outline-none placeholder:text-ui-fg-muted"
           data-testid="search-input"
@@ -118,6 +120,7 @@ const SearchPanel = ({ onNavigate }: { onNavigate: () => void }) => {
 const Search = () => {
   const { state: isOpen, open, close } = useToggleState()
   const { countryCode } = useParams<{ countryCode: string }>()
+  const { dictionary } = useLocale()
 
   return (
     <>
@@ -128,7 +131,7 @@ const Search = () => {
           event.preventDefault()
           open()
         }}
-        aria-label="Search products"
+        aria-label={dictionary.catalog.searchProducts}
         className="flex items-center hover:text-ui-fg-base"
         data-testid="nav-search-button"
       >

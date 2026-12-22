@@ -3,9 +3,7 @@ import { headers } from "next/headers"
 
 export const STORE_NAME = "ICA Print Store"
 
-export const DEFAULT_COUNTRY_CODE = (
-  process.env.NEXT_PUBLIC_DEFAULT_REGION || "dk"
-).toLowerCase()
+export const DEFAULT_COUNTRY_CODE = "eg"
 
 const configuredUrl = () => process.env.NEXT_PUBLIC_BASE_URL?.replace(/\/$/, "")
 
@@ -43,8 +41,5 @@ export const listCountryCodes = (
   )
 
 export const getDefaultCountryCode = (
-  regions: { countries?: { iso_2?: string | null }[] | null }[]
-) => {
-  const codes = listCountryCodes(regions)
-  return codes.includes(DEFAULT_COUNTRY_CODE) ? DEFAULT_COUNTRY_CODE : codes[0]
-}
+  _regions: { countries?: { iso_2?: string | null }[] | null }[]
+) => DEFAULT_COUNTRY_CODE

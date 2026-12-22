@@ -2,7 +2,7 @@
 import { RadioGroup } from "@headlessui/react"
 import { getPaymentInfo, isStripeLike } from "@lib/constants"
 import { initiatePaymentSession } from "@lib/data/cart"
-import { CheckCircleSolid, CreditCard } from "@medusajs/icons"
+import { CheckCircleSolid } from "@medusajs/icons"
 import ErrorMessage from "@modules/checkout/components/error-message"
 import PaymentContainer, {
   StripePaymentContainer,
@@ -10,7 +10,6 @@ import PaymentContainer, {
 import Divider from "@modules/common/components/divider"
 import {
   Button,
-  Container,
   Heading,
   Text,
   clx,
@@ -18,6 +17,7 @@ import {
 import { HttpTypes } from "@medusajs/types"
 import { usePathname, useRouter, useSearchParams } from "next/navigation"
 import { useCallback, useEffect, useState } from "react"
+import { useLocale } from "@lib/i18n/locale-context"
 
 const Payment = ({
   cart,
@@ -30,11 +30,15 @@ const Payment = ({
     (paymentSession) => paymentSession.status === "pending"
   )
 
+  const { dictionary } = useLocale()
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [paymentComplete, setPaymentComplete] = useState(false)
+  const codMethod = availablePaymentMethods?.find((paymentMethod) =>
+    paymentMethod.id.startsWith("pp_system_default")
+  )
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState(
-    activeSession?.provider_id ?? ""
+    activeSession?.provider_id ?? codMethod?.id ?? "pp_system_default"
   )
 
   const searchParams = useSearchParams()
@@ -123,7 +127,7 @@ const Payment = ({
             }
           )}
         >
-          Payment
+          {dictionary.checkout.payment}
           {!isOpen && paymentReady && <CheckCircleSolid />}
         </Heading>
         {!isOpen && paymentReady && (
@@ -133,7 +137,7 @@ const Payment = ({
               className="text-ui-fg-interactive hover:text-ui-fg-interactive-hover"
               data-testid="edit-payment-button"
             >
-              Edit
+              {dictionary.checkout.edit}
             </button>
           </Text>
         )}
@@ -146,7 +150,11 @@ const Payment = ({
                 value={selectedPaymentMethod}
                 onChange={(value: string) => setPaymentMethod(value)}
               >
-                {availablePaymentMethods.map((paymentMethod) => (
+                {availablePaymentMethods
+                  .filter((paymentMethod) =>
+                    paymentMethod.id.startsWith("pp_system_default")
+                  )
+                  .map((paymentMethod) => (
                   <div key={paymentMethod.id}>
                     {isStripeLike(paymentMethod.id) ? (
                       <StripePaymentContainer
@@ -199,7 +207,7 @@ const Payment = ({
           >
             {!activeSession && isStripeLike(selectedPaymentMethod)
               ? "Enter payment details"
-              : "Continue to review"}
+              : dictionary.checkout.continueToReview}
           </Button>
         </div>
 
@@ -208,30 +216,27 @@ const Payment = ({
             <div className="flex items-start gap-x-1 w-full">
               <div className="flex flex-col w-1/3">
                 <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                  Payment method
+                  {dictionary.checkout.paymentMethod}
                 </Text>
                 <Text
                   className="txt-medium text-ui-fg-subtle"
                   data-testid="payment-method-summary"
                 >
-                  {getPaymentInfo(activeSession?.provider_id)?.title ||
-                    activeSession?.provider_id}
+                  {activeSession?.provider_id?.startsWith("pp_system_default")
+                    ? dictionary.checkout.cashOnDelivery
+                    : getPaymentInfo(activeSession?.provider_id)?.title ||
+                      activeSession?.provider_id}
                 </Text>
               </div>
               <div className="flex flex-col w-1/3">
                 <Text className="txt-medium-plus text-ui-fg-base mb-1">
-                  Payment details
+                  {dictionary.checkout.paymentDetails}
                 </Text>
                 <div
                   className="flex gap-2 txt-medium text-ui-fg-subtle items-center"
                   data-testid="payment-details-summary"
                 >
-                  <Container className="flex items-center h-7 w-fit p-2 bg-ui-button-neutral-hover">
-                    {getPaymentInfo(selectedPaymentMethod)?.icon || (
-                      <CreditCard />
-                    )}
-                  </Container>
-                  <Text>Another step will appear</Text>
+                  <Text>{dictionary.checkout.codDetails}</Text>
                 </div>
               </div>
             </div>

@@ -1,11 +1,15 @@
+import { getLocale } from "@lib/data/locale-actions"
+import { getDictionary } from "@lib/i18n/dictionaries"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import ChevronDown from "@modules/common/icons/chevron-down"
 
-export default function CheckoutLayout({
+export default async function CheckoutLayout({
   children,
 }: {
   children: React.ReactNode
 }) {
+  const dictionary = getDictionary(await getLocale())
+
   return (
     <div className="w-full bg-white relative small:min-h-screen">
       <div className="h-16 bg-white border-b ">
@@ -15,12 +19,12 @@ export default function CheckoutLayout({
             className="text-small-semi text-ui-fg-base flex items-center gap-x-2 uppercase flex-1 basis-0"
             data-testid="back-to-cart-link"
           >
-            <ChevronDown className="rotate-90" size={16} />
+            <ChevronDown className="rotate-90 rtl:-rotate-90" size={16} />
             <span className="mt-px hidden small:block txt-compact-plus text-ui-fg-subtle hover:text-ui-fg-base ">
-              Back to shopping cart
+              {dictionary.checkout.backToCart}
             </span>
             <span className="mt-px block small:hidden txt-compact-plus text-ui-fg-subtle hover:text-ui-fg-base">
-              Back
+              {dictionary.checkout.back}
             </span>
           </LocalizedClientLink>
           <LocalizedClientLink

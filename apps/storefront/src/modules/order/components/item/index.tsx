@@ -1,3 +1,5 @@
+"use client"
+
 import { HttpTypes } from "@medusajs/types"
 import { Table, Text } from "@modules/common/components/ui"
 
@@ -5,6 +7,9 @@ import LineItemOptions from "@modules/common/components/line-item-options"
 import LineItemPrice from "@modules/common/components/line-item-price"
 import LineItemUnitPrice from "@modules/common/components/line-item-unit-price"
 import Thumbnail from "@modules/products/components/thumbnail"
+import IcaLineDetails from "@modules/common/components/ica-line-details"
+import { readIcaPrintSnapshot } from "@lib/util/ica-print-snapshot"
+import { useLocale } from "@lib/i18n/locale-context"
 
 type ItemProps = {
   item: HttpTypes.StoreCartLineItem | HttpTypes.StoreOrderLineItem
@@ -12,11 +17,19 @@ type ItemProps = {
 }
 
 const Item = ({ item, currencyCode }: ItemProps) => {
+  const { dictionary } = useLocale()
+  const snapshot = readIcaPrintSnapshot(
+    item.metadata as Record<string, unknown> | null | undefined
+  )
+
   return (
     <Table.Row className="w-full" data-testid="product-row">
       <Table.Cell className="!pl-0 p-4 w-24">
         <div className="flex w-16">
-          <Thumbnail thumbnail={item.thumbnail} size="square" />
+          <Thumbnail
+            thumbnail={snapshot?.thumbnail ?? item.thumbnail}
+            size="square"
+          />
         </div>
       </Table.Cell>
 
@@ -25,17 +38,23 @@ const Item = ({ item, currencyCode }: ItemProps) => {
           className="txt-medium-plus text-ui-fg-base"
           data-testid="product-name"
         >
-          {item.product_title}
+          {snapshot?.product_title ?? item.product_title}
         </Text>
-        <LineItemOptions variant={item.variant} data-testid="product-variant" />
+        {snapshot ? (
+          <IcaLineDetails details={snapshot} />
+        ) : (
+          <LineItemOptions variant={item.variant} data-testid="product-variant" />
+        )}
+        <Text className="txt-small text-ui-fg-subtle">
+          {dictionary.cart.quantity}:{" "}
+          <span data-testid="product-quantity">{item.quantity}</span>
+        </Text>
       </Table.Cell>
 
       <Table.Cell className="!pr-0">
         <span className="!pr-0 flex flex-col items-end h-full justify-center">
           <span className="flex gap-x-1 ">
-            <Text className="text-ui-fg-muted">
-              <span data-testid="product-quantity">{item.quantity}</span>x{" "}
-            </Text>
+            <Text className="text-ui-fg-muted">{item.quantity}x </Text>
             <LineItemUnitPrice
               item={item}
               style="tight"

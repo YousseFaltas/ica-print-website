@@ -33,6 +33,22 @@ export const getCacheTag = async (tag: string): Promise<string> => {
   }
 }
 
+// Stable tags can be invalidated by the server-to-server /api/revalidate
+// endpoint. The visitor-specific tags above include `_medusa_cache_id`, which
+// that endpoint cannot know.
+export const ICA_PRODUCTS_CACHE_TAG = "ica-products"
+export const ICA_CATEGORIES_CACHE_TAG = "ica-categories"
+
+const stableTagFor = (tag: string): string | null => {
+  if (tag === "products" || tag === "collections") {
+    return ICA_PRODUCTS_CACHE_TAG
+  }
+  if (tag === "categories") {
+    return ICA_CATEGORIES_CACHE_TAG
+  }
+  return null
+}
+
 export const getCacheOptions = async (
   tag: string
 ): Promise<{ tags: string[] } | Record<string, never>> => {
@@ -41,12 +57,16 @@ export const getCacheOptions = async (
   }
 
   const cacheTag = await getCacheTag(tag)
+  const stableTag = stableTagFor(tag)
+  const tags = [cacheTag, stableTag].filter((value): value is string =>
+    Boolean(value)
+  )
 
-  if (!cacheTag) {
+  if (!tags.length) {
     return {}
   }
 
-  return { tags: [`${cacheTag}`] }
+  return { tags }
 }
 
 // `sameSite: "lax"` rather than `"strict"`: the customer returns from a

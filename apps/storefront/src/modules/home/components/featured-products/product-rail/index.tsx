@@ -1,28 +1,28 @@
-import { listProducts } from "@lib/data/products"
+import { listIcaCatalogProducts } from "@lib/data/ica-catalog"
+import { getLocale } from "@lib/data/locale-actions"
+import { getDictionary } from "@lib/i18n/dictionaries"
 import { HttpTypes } from "@medusajs/types"
 import { Text } from "@modules/common/components/ui"
 
 import InteractiveLink from "@modules/common/components/interactive-link"
-import ProductPreview from "@modules/products/components/product-preview"
+import IcaProductCard from "@modules/products/components/ica-product-card"
 
 export default async function ProductRail({
   collection,
-  region,
+  countryCode = "eg",
 }: {
   collection: HttpTypes.StoreCollection
   region: HttpTypes.StoreRegion
+  countryCode?: string
 }) {
-  const {
-    response: { products: pricedProducts },
-  } = await listProducts({
-    regionId: region.id,
-    queryParams: {
-      collection_id: collection.id,
-      fields: "*variants.calculated_price",
-    },
+  const dictionary = getDictionary(await getLocale())
+  const { products } = await listIcaCatalogProducts({
+    collection_id: collection.id,
+    limit: 3,
+    order: "newest",
   })
 
-  if (!pricedProducts) {
+  if (!products.length) {
     return null
   }
 
@@ -31,16 +31,19 @@ export default async function ProductRail({
       <div className="flex justify-between mb-8">
         <Text className="txt-xlarge">{collection.title}</Text>
         <InteractiveLink href={`/collections/${collection.handle}`}>
-          View all
+          {dictionary.catalog.viewAll}
         </InteractiveLink>
       </div>
       <ul className="grid grid-cols-2 small:grid-cols-3 gap-x-6 gap-y-24 small:gap-y-36">
-        {pricedProducts &&
-          pricedProducts.map((product) => (
-            <li key={product.id}>
-              <ProductPreview product={product} region={region} isFeatured />
-            </li>
-          ))}
+        {products.map((product) => (
+          <li key={product.id}>
+            <IcaProductCard
+              product={product}
+              countryCode={countryCode}
+              isFeatured
+            />
+          </li>
+        ))}
       </ul>
     </div>
   )

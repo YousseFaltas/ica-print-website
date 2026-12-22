@@ -27,7 +27,7 @@ const SearchDrawer = ({ isOpen, close, children }: SearchDrawerProps) => {
         </Transition.Child>
 
         <div className="fixed inset-0 overflow-hidden">
-          <div className="pointer-events-none fixed inset-y-0 right-0 flex max-w-full pl-10">
+          <div className="pointer-events-none fixed inset-y-0 end-0 flex max-w-full ps-10">
             <Transition.Child
               as={Fragment}
               enter="transform transition ease-in-out duration-300"

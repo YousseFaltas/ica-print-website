@@ -16,6 +16,9 @@ import LineItemOptions from "@modules/common/components/line-item-options"
 import LineItemPrice from "@modules/common/components/line-item-price"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
 import { useMockCart } from "@modules/custom-printing/context/mock-cart"
+import { useIcaCartReview } from "@modules/cart/components/ica-cart-review/context"
+import IcaLineDetails from "@modules/common/components/ica-line-details"
+import { useLocale } from "@lib/i18n/locale-context"
 import Thumbnail from "@modules/products/components/thumbnail"
 import { usePathname } from "next/navigation"
 import { Fragment, useEffect, useRef, useState } from "react"
@@ -31,6 +34,8 @@ const CartDropdown = ({
   // Statically rendered pages can't read the cart cookie, so the cart is loaded in the browser.
   const [clientCart, setClientCart] = useState<HttpTypes.StoreCart | null>(null)
   const cartState = serverCart ?? clientCart
+  const { dictionary } = useLocale()
+  const { lineFor } = useIcaCartReview()
   const { items: mockItems, removeItem: removeMockItem } = useMockCart()
   const [activeTimer, setActiveTimer] = useState<NodeJS.Timeout | undefined>(
     undefined
@@ -130,7 +135,7 @@ const CartDropdown = ({
             className="hover:text-ui-fg-base"
             href="/cart"
             data-testid="nav-cart-link"
-          >{`Cart (${totalItems})`}</LocalizedClientLink>
+          >{`${dictionary.nav.cart} (${totalItems})`}</LocalizedClientLink>
         </PopoverButton>
         <Transition
           show={cartDropdownOpen}
@@ -144,11 +149,11 @@ const CartDropdown = ({
         >
           <PopoverPanel
             static
-            className="hidden small:block absolute top-[calc(100%+1px)] right-0 bg-white border-x border-b border-gray-200 w-[420px] text-ui-fg-base"
+            className="hidden small:block absolute top-[calc(100%+1px)] end-0 bg-white border-x border-b border-gray-200 w-[420px] text-ui-fg-base"
             data-testid="nav-cart-dropdown"
           >
             <div className="p-4 flex items-center justify-center">
-              <h3 className="text-large-semi">Cart</h3>
+              <h3 className="text-large-semi">{dictionary.cart.title}</h3>
             </div>
             {hasAnyItems ? (
               <>
@@ -171,15 +176,24 @@ const CartDropdown = ({
                               className="w-24"
                             >
                               <Thumbnail
-                                thumbnail={item.thumbnail}
-                                images={item.variant?.product?.images}
+                                thumbnail={
+                                  lineFor(item.id)?.is_ica &&
+                                  lineFor(item.id)?.thumbnail
+                                    ? lineFor(item.id)?.thumbnail
+                                    : item.thumbnail
+                                }
+                                images={
+                                  lineFor(item.id)?.is_ica
+                                    ? undefined
+                                    : item.variant?.product?.images
+                                }
                                 size="square"
                               />
                             </LocalizedClientLink>
                             <div className="flex flex-col justify-between flex-1">
                               <div className="flex flex-col flex-1">
                                 <div className="flex items-start justify-between">
-                                  <div className="flex flex-col overflow-ellipsis whitespace-nowrap mr-4 w-[180px]">
+                                  <div className="flex flex-col overflow-ellipsis whitespace-nowrap me-4 w-[180px]">
                                     <h3 className="text-base-regular overflow-hidden text-ellipsis">
                                       <LocalizedClientLink
                                         href={`/products/${item.product_handle}`}
@@ -188,16 +202,23 @@ const CartDropdown = ({
                                         {item.title}
                                       </LocalizedClientLink>
                                     </h3>
-                                    <LineItemOptions
-                                      variant={item.variant}
-                                      data-testid="cart-item-variant"
-                                      data-value={item.variant}
-                                    />
+                                    {lineFor(item.id)?.is_ica ? (
+                                      <IcaLineDetails
+                                        details={lineFor(item.id)!}
+                                        compact
+                                      />
+                                    ) : (
+                                      <LineItemOptions
+                                        variant={item.variant}
+                                        data-testid="cart-item-variant"
+                                        data-value={item.variant}
+                                      />
+                                    )}
                                     <span
                                       data-testid="cart-item-quantity"
                                       data-value={item.quantity}
                                     >
-                                      Quantity: {item.quantity}
+                                      {dictionary.cart.quantity}: {item.quantity}
                                     </span>
                                   </div>
                                   <div className="flex justify-end">
@@ -214,7 +235,7 @@ const CartDropdown = ({
                                 className="mt-1"
                                 data-testid="cart-item-remove-button"
                               >
-                                Remove
+                                {dictionary.cart.remove}
                               </DeleteButton>
                             </div>
                           </div>
@@ -237,7 +258,7 @@ const CartDropdown = ({
                       <div className="flex flex-col justify-between flex-1">
                         <div className="flex flex-col flex-1">
                           <div className="flex items-start justify-between">
-                            <div className="flex flex-col overflow-ellipsis whitespace-nowrap mr-4 w-[180px]">
+                            <div className="flex flex-col overflow-ellipsis whitespace-nowrap me-4 w-[180px]">
                               <h3 className="text-base-regular overflow-hidden text-ellipsis">
                                 Custom 3D Print
                               </h3>
@@ -276,8 +297,7 @@ const CartDropdown = ({
                   {hasMedusaItems ? (
                     <div className="flex items-center justify-between">
                       <span className="text-ui-fg-base font-semibold">
-                        Subtotal{" "}
-                        <span className="font-normal">(excl. taxes)</span>
+                        {dictionary.cart.subtotal}
                       </span>
                       <span
                         className="text-large-semi"
@@ -314,7 +334,7 @@ const CartDropdown = ({
                       size="large"
                       data-testid="go-to-cart-button"
                     >
-                      Go to cart
+                      {dictionary.cart.goToCart}
                     </Button>
                   </LocalizedClientLink>
                 </div>
@@ -325,12 +345,12 @@ const CartDropdown = ({
                   <div className="bg-gray-900 text-small-regular flex items-center justify-center w-6 h-6 rounded-full text-white">
                     <span>0</span>
                   </div>
-                  <span>Your shopping bag is empty.</span>
+                  <span>{dictionary.cart.empty}</span>
                   <div>
                     <LocalizedClientLink href="/store">
                       <>
                         <span className="sr-only">Go to all products page</span>
-                        <Button onClick={close}>Explore products</Button>
+                        <Button onClick={close}>{dictionary.cart.exploreProducts}</Button>
                       </>
                     </LocalizedClientLink>
                   </div>

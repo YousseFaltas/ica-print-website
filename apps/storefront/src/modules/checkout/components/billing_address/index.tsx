@@ -1,9 +1,10 @@
 import { HttpTypes } from "@medusajs/types"
 import Input from "@modules/common/components/input"
 import React, { useState } from "react"
-import CountrySelect from "../country-select"
+import { useLocale } from "@lib/i18n/locale-context"
 
 const BillingAddress = ({ cart }: { cart: HttpTypes.StoreCart | null }) => {
+  const { dictionary } = useLocale()
   const [formData, setFormData] = useState<Record<string, string>>({
     "billing_address.first_name": cart?.billing_address?.first_name || "",
     "billing_address.last_name": cart?.billing_address?.last_name || "",
@@ -11,7 +12,7 @@ const BillingAddress = ({ cart }: { cart: HttpTypes.StoreCart | null }) => {
     "billing_address.company": cart?.billing_address?.company || "",
     "billing_address.postal_code": cart?.billing_address?.postal_code || "",
     "billing_address.city": cart?.billing_address?.city || "",
-    "billing_address.country_code": cart?.billing_address?.country_code || "",
+    "billing_address.country_code": "eg",
     "billing_address.province": cart?.billing_address?.province || "",
     "billing_address.phone": cart?.billing_address?.phone || "",
   })
@@ -31,7 +32,7 @@ const BillingAddress = ({ cart }: { cart: HttpTypes.StoreCart | null }) => {
     <>
       <div className="grid grid-cols-2 gap-4">
         <Input
-          label="First name"
+          label={dictionary.checkout.firstName}
           name="billing_address.first_name"
           autoComplete="given-name"
           value={formData["billing_address.first_name"]}
@@ -40,7 +41,7 @@ const BillingAddress = ({ cart }: { cart: HttpTypes.StoreCart | null }) => {
           data-testid="billing-first-name-input"
         />
         <Input
-          label="Last name"
+          label={dictionary.checkout.lastName}
           name="billing_address.last_name"
           autoComplete="family-name"
           value={formData["billing_address.last_name"]}
@@ -49,7 +50,7 @@ const BillingAddress = ({ cart }: { cart: HttpTypes.StoreCart | null }) => {
           data-testid="billing-last-name-input"
         />
         <Input
-          label="Address"
+          label={dictionary.checkout.address}
           name="billing_address.address_1"
           autoComplete="address-line1"
           value={formData["billing_address.address_1"]}
@@ -58,7 +59,7 @@ const BillingAddress = ({ cart }: { cart: HttpTypes.StoreCart | null }) => {
           data-testid="billing-address-input"
         />
         <Input
-          label="Company"
+          label={dictionary.checkout.company}
           name="billing_address.company"
           value={formData["billing_address.company"]}
           onChange={handleChange}
@@ -66,32 +67,33 @@ const BillingAddress = ({ cart }: { cart: HttpTypes.StoreCart | null }) => {
           data-testid="billing-company-input"
         />
         <Input
-          label="Postal code"
+          label={`${dictionary.checkout.postalCode} (${dictionary.checkout.optional})`}
           name="billing_address.postal_code"
           autoComplete="postal-code"
           value={formData["billing_address.postal_code"]}
           onChange={handleChange}
-          required
           data-testid="billing-postal-input"
         />
         <Input
-          label="City"
+          label={dictionary.checkout.city}
           name="billing_address.city"
           autoComplete="address-level2"
           value={formData["billing_address.city"]}
           onChange={handleChange}
-        />
-        <CountrySelect
-          name="billing_address.country_code"
-          autoComplete="country"
-          region={cart?.region}
-          value={formData["billing_address.country_code"]}
-          onChange={handleChange}
           required
-          data-testid="billing-country-select"
         />
+        <div
+          className="flex flex-col justify-center rounded-md border border-ui-border-base bg-ui-bg-field px-4 py-2"
+          data-testid="billing-country-select"
+        >
+          <span className="text-ui-fg-muted txt-compact-medium">
+            {dictionary.checkout.countryLabel}
+          </span>
+          <span className="txt-compact-medium-plus">{dictionary.checkout.country}</span>
+          <input type="hidden" name="billing_address.country_code" value="eg" />
+        </div>
         <Input
-          label="State / Province"
+          label={dictionary.checkout.province}
           name="billing_address.province"
           autoComplete="address-level1"
           value={formData["billing_address.province"]}
@@ -99,8 +101,9 @@ const BillingAddress = ({ cart }: { cart: HttpTypes.StoreCart | null }) => {
           data-testid="billing-province-input"
         />
         <Input
-          label="Phone"
+          label={dictionary.checkout.phone}
           name="billing_address.phone"
+          type="tel"
           autoComplete="tel"
           value={formData["billing_address.phone"]}
           onChange={handleChange}

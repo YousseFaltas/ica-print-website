@@ -8,8 +8,8 @@ import { getPaymentInfo, isManual } from "@lib/constants"
 import { getPaymentErrorMessage } from "@lib/util/payment-error"
 import SkeletonCardDetails from "@modules/skeletons/components/skeleton-card-details"
 import { PaymentElement } from "@stripe/react-stripe-js"
-import PaymentTest from "../payment-test"
 import { StripeContext } from "../payment-wrapper/stripe-wrapper"
+import { useLocale } from "@lib/i18n/locale-context"
 
 type PaymentContainerProps = {
   paymentProviderId: string
@@ -24,8 +24,9 @@ const PaymentContainer: React.FC<PaymentContainerProps> = ({
   disabled = false,
   children,
 }) => {
-  const isDevelopment = process.env.NODE_ENV === "development"
   const paymentInfo = getPaymentInfo(paymentProviderId)
+  const manual = isManual(paymentProviderId)
+  const { dictionary } = useLocale()
 
   return (
     <RadioGroupOption
@@ -44,19 +45,21 @@ const PaymentContainer: React.FC<PaymentContainerProps> = ({
         <div className="flex items-center gap-x-4">
           <Radio checked={selectedPaymentOptionId === paymentProviderId} />
           <Text className="text-base-regular">
-            {paymentInfo?.title || paymentProviderId}
+            {manual
+              ? dictionary.checkout.cashOnDelivery
+              : paymentInfo?.title || paymentProviderId}
           </Text>
-          {isManual(paymentProviderId) && isDevelopment && (
-            <PaymentTest className="hidden small:block" />
-          )}
         </div>
-        <span className="justify-self-end text-ui-fg-base">
-          {paymentInfo?.icon}
-        </span>
+        {manual ? (
+          <span className="justify-self-end text-ui-fg-subtle text-small-regular">
+            {dictionary.checkout.codDetails}
+          </span>
+        ) : (
+          <span className="justify-self-end text-ui-fg-base">
+            {paymentInfo?.icon}
+          </span>
+        )}
       </div>
-      {isManual(paymentProviderId) && isDevelopment && (
-        <PaymentTest className="small:hidden text-[10px]" />
-      )}
       {children}
     </RadioGroupOption>
   )

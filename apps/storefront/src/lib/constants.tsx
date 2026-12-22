@@ -26,8 +26,8 @@ export const paymentInfoMap: Record<
     icon: <PayPal />,
   },
   pp_system_default: {
-    title: "Manual Payment",
-    icon: <CreditCard />,
+    title: "Cash on Delivery (COD)",
+    icon: <span>COD</span>,
   },
   // Add more payment providers here
 }

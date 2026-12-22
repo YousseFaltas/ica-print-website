@@ -11,12 +11,13 @@ import {
   toJsonLd,
 } from "@lib/util/product-structured-data"
 import { getSiteOrigin, listCountryCodes, STORE_NAME } from "@lib/util/site"
+import { getIcaProductDetails } from "@lib/data/ica-catalog"
 
 type Props = {
   params: Promise<{ countryCode: string; handle: string }>
+  searchParams: Promise<{ v_id?: string | string[] }>
 }
 
-export const dynamic = "force-static"
 export const revalidate = 60
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
@@ -105,6 +106,7 @@ const ProductMetaTags = ({
 
 export default async function ProductPage(props: Props) {
   const params = await props.params
+  const searchParams = await props.searchParams
   const region = await getRegion(params.countryCode)
 
   if (!region) {
@@ -119,6 +121,11 @@ export default async function ProductPage(props: Props) {
   if (!pricedProduct) {
     notFound()
   }
+
+  const icaDetails = await getIcaProductDetails(pricedProduct.id)
+  const requestedVariant = Array.isArray(searchParams.v_id)
+    ? searchParams.v_id[0]
+    : searchParams.v_id
 
   const origin = await getSiteOrigin()
   const structuredData = buildProductStructuredData({
@@ -139,6 +146,8 @@ export default async function ProductPage(props: Props) {
         product={pricedProduct}
         region={region}
         countryCode={params.countryCode}
+        icaDetails={icaDetails}
+        initialVariantId={requestedVariant ?? null}
       />
     </>
   )

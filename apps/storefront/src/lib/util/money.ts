@@ -15,12 +15,26 @@ export const convertToLocale = ({
   maximumFractionDigits,
   locale = "en-US",
 }: ConvertToLocaleParams) => {
-  return currency_code && !isEmpty(currency_code)
-    ? new Intl.NumberFormat(locale, {
-        style: "currency",
-        currency: currency_code,
-        minimumFractionDigits,
-        maximumFractionDigits,
-      }).format(amount)
-    : amount.toString()
+  if (!currency_code || isEmpty(currency_code)) {
+    return amount.toString()
+  }
+
+  if (currency_code.toLowerCase() === "egp") {
+    const formatted = new Intl.NumberFormat(
+      locale.toLowerCase().startsWith("ar") ? "ar-EG" : "en-EG",
+      {
+        minimumFractionDigits:
+          minimumFractionDigits ?? (Number.isInteger(amount) ? 0 : 2),
+        maximumFractionDigits: maximumFractionDigits ?? 2,
+      }
+    ).format(amount)
+    return `${formatted} EGP`
+  }
+
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency: currency_code,
+    minimumFractionDigits,
+    maximumFractionDigits,
+  }).format(amount)
 }

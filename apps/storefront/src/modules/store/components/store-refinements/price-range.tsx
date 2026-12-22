@@ -5,6 +5,7 @@ import { useEffect, useState } from "react"
 import { useRange } from "react-instantsearch"
 
 import { indexedCurrency, priceAttribute } from "@lib/search-client"
+import { useLocale } from "@lib/i18n/locale-context"
 
 function formatAmount(amount: number, currency: string) {
     try {
@@ -29,6 +30,7 @@ const PriceRange = ({ currencyCode }: { currencyCode: string }) => {
     attribute: priceAttribute("min_price", currencyCode),
   })
   const currency = indexedCurrency(currencyCode)
+  const { dictionary } = useLocale()
   const format = (amount: number) => formatAmount(amount, currency)
 
   const min = Math.floor(range.min ?? 0)
@@ -53,9 +55,9 @@ const PriceRange = ({ currencyCode }: { currencyCode: string }) => {
 
   return (
     <div className="flex flex-col gap-y-4">
-      <span className="txt-compact-small-plus text-ui-fg-subtle">Price</span>
+      <span className="txt-compact-small-plus text-ui-fg-subtle">{dictionary.catalog.price}</span>
 
-      <div className="flex flex-col gap-y-3 pr-6">
+      <div className="flex flex-col gap-y-3 pe-6">
         <Slider.Root
           className="relative flex h-5 w-full touch-none select-none items-center"
           value={value}
@@ -67,7 +69,7 @@ const PriceRange = ({ currencyCode }: { currencyCode: string }) => {
           // Only refine when the thumb is released, so dragging doesn't fire a
           // search per pixel.
           onValueCommit={(committed) => refine([committed[0], committed[1]])}
-          aria-label="Price range"
+          aria-label={dictionary.catalog.priceRange}
           data-testid="price-range"
         >
           <Slider.Track className="relative h-0.5 w-full grow rounded-full bg-ui-border-base">
