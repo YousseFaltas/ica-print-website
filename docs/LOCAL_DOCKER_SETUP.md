@@ -2,6 +2,8 @@
 
 This guide covers the local development setup using `compose.dev.yaml`: applying database migrations, creating the first Medusa admin user, and creating the publishable API key used by the storefront.
 
+Docker publishes the backend on host port `9001` and the storefront on host port `8001`. The containers still listen on `9000` and `8000` internally. This keeps Docker from colliding with host `pnpm` servers on `9000` and `8000`.
+
 ## Prepare environment files
 
 If the local env files do not exist, copy the examples:
@@ -57,7 +59,7 @@ Start the backend service so the Admin UI is available:
 docker compose -f compose.dev.yaml up -d backend
 ```
 
-Open the admin at [http://localhost:9000/app](http://localhost:9000/app) and sign in with that email and password. The `user` command creates the initial admin account. [Medusa CLI: user command](https://docs.medusajs.com/resources/medusa-cli/commands/user)
+Open the Docker admin at [http://localhost:9001/app](http://localhost:9001/app) and sign in with that email and password. The `user` command creates the initial admin account. Host `pnpm` development still uses [http://localhost:9000/app](http://localhost:9000/app). [Medusa CLI: user command](https://docs.medusajs.com/resources/medusa-cli/commands/user)
 
 ## Create the storefront publishable API key
 
@@ -86,7 +88,7 @@ After adding the publishable key, check service health:
 docker compose -f compose.dev.yaml ps
 ```
 
-The `ps` output shows each service's health status. The storefront is at [http://localhost:8000](http://localhost:8000).
+The `ps` output shows each service's health status. The Docker storefront is at [http://localhost:8001](http://localhost:8001). Host `pnpm` development still uses [http://localhost:8000](http://localhost:8000), so both setups can run at the same time.
 
 ## Rebuild after dependency or Docker changes
 

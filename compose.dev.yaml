@@ -4,7 +4,8 @@ services:
       context: .
       dockerfile: apps/backend/Dockerfile.dev
     ports:
-      - "9000:9000"
+      # Host port 9001 keeps Docker off the local `pnpm` backend on 9000.
+      - "9001:9000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -27,7 +28,8 @@ services:
       context: .
       dockerfile: apps/storefront/Dockerfile.dev
     ports:
-      - "8000:8000"
+      # Host port 8001 keeps Docker off the local `pnpm` storefront on 8000.
+      - "8001:8000"
     depends_on:
       backend:
         condition: service_healthy
