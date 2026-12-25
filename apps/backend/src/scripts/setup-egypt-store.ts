@@ -5,11 +5,12 @@
  * - Store currency: EGP ONLY (default and sole supported currency)
  * - Region: Egypt (`eg`) ONLY with EGP pricing and Cash on Delivery (`pp_system_default`) ONLY
  * - Removes any non-Egypt regions (e.g. starter Europe region)
+ * - Removes leftover starter shipping, the European warehouse, and non-Egypt tax regions
  * - Egypt tax region (`tp_system`)
  * - Egypt stock location + fulfillment set + single 0 EGP shipping option
  *   ("Shipping arranged upon confirmation")
  *
- * Leaves product categories and products completely empty for production readiness.
+ * Leaves product categories and products untouched.
  *
  * Run with:
  *   cd apps/backend && pnpm exec medusa exec ./src/scripts/setup-egypt-store.ts
@@ -31,6 +32,7 @@ import {
   updateRegionsWorkflow,
   updateStoresWorkflow,
 } from "@medusajs/medusa/core-flows"
+import { removeStarterShippingLeftovers } from "../lib/ica-starter-leftovers"
 import { DEFAULT_REGION_STORE_POLICIES } from "../lib/region-store-policies"
 
 const EGYPT_REGION_NAME = "Egypt"
@@ -355,6 +357,8 @@ export default async function setupEgyptStore({ container }: ExecArgs) {
       `Shipping option '${EGYPT_SHIPPING_OPTION_NAME}' already exists.`
     )
   }
+
+  await removeStarterShippingLeftovers(container)
 
   logger.info(
     "Egypt store setup complete. Categories and products remain untouched."
