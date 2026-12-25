@@ -2,19 +2,23 @@
 
 ## Overview
 
-Medusa DTC Starter — a Turborepo workspace monorepo containing a Medusa backend (`@medusajs/medusa` 2.x, Node 22.22+, PostgreSQL 15+) and an optional Next.js storefront.
+ICA Prints — a Turborepo workspace monorepo containing a Medusa backend (`@medusajs/medusa` 2.x, Node 22.22+, PostgreSQL 15+) and a Next.js storefront. The store sells 3D-printed products in Egypt with EGP and Cash on Delivery.
+
+Read [docs/ICA_Prints_Project_Guidelines.md](docs/ICA_Prints_Project_Guidelines.md) before planning or implementing. That file is the current source of truth for ICA product targets, locked store rules and build state. If a historical plan or starter default conflicts with it, the guidelines file wins.
 
 ## Before You Start
 
-1. **Detect the package manager** (see [Package Manager](#package-manager)). Never assume pnpm.
-2. **Check whether `apps/storefront/` exists.** If not, the project is backend-only.
-3. **Load the matching Medusa skill** if available (see [Medusa Skills & MCP Server](#medusa-skills--mcp-server)).
-4. **Read the `AGENTS.md` of the `@medusajs/*` package you're about to use** (see [Medusa Package Docs](#medusa-package-docs-node_modules)). It describes the installed version, which beats memory.
+1. **Read the ICA guidelines** in [docs/ICA_Prints_Project_Guidelines.md](docs/ICA_Prints_Project_Guidelines.md).
+2. **Detect the package manager** (see [Package Manager](#package-manager)). This install uses `pnpm@10.11.1`. Never assume a different manager and never introduce a second lockfile.
+3. **Check whether `apps/storefront/` exists.** If not, the project is backend-only.
+4. **Load the matching Medusa skill** if available (see [Medusa Skills & MCP Server](#medusa-skills--mcp-server)).
+5. **Read the `AGENTS.md` of the `@medusajs/*` package you're about to use** (see [Medusa Package Docs](#medusa-package-docs-node_modules)). It describes the installed version, which beats memory.
 
 ## Where to Look
 
 | Task | Location | Read first |
 | --- | --- | --- |
+| ICA product rules and targets | `docs/ICA_Prints_Project_Guidelines.md` | that file, then the matching feature plan |
 | Store/admin API route | `apps/backend/src/api/{store,admin}/<path>/route.ts` | `@medusajs/framework` (`/http`), `@medusajs/medusa` |
 | Middleware, auth, body validation | `apps/backend/src/api/middlewares.ts` | `@medusajs/framework` (`/http`) |
 | Business logic | `apps/backend/src/workflows/` | `@medusajs/framework` (`/workflows-sdk`), `@medusajs/core-flows` |
@@ -213,6 +217,8 @@ claude mcp add --transport http medusa-cloud https://cloud.medusajs.com/mcp # or
 
 ## Common Mistakes
 
+- Skipping [docs/ICA_Prints_Project_Guidelines.md](docs/ICA_Prints_Project_Guidelines.md) and reintroducing multi-region, multi-currency, card payments, size selectors, or public manufacturing data.
+- Treating historical plan checkboxes as the current source of truth when they conflict with the ICA guidelines.
 - Running storefront commands without checking that `apps/storefront/` exists.
 - Assuming a package manager instead of detecting it, or running a command that creates a second lockfile.
 - Installing a dependency at the root instead of inside the app that needs it (`cd apps/backend && <pm> add <pkg>`).

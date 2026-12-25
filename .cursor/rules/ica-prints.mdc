@@ -1,0 +1,22 @@
+---
+description: ICA Prints product targets, locked store rules, and current build state for every future build
+alwaysApply: true
+---
+
+# ICA Prints
+
+Read [docs/ICA_Prints_Project_Guidelines.md](../../docs/ICA_Prints_Project_Guidelines.md) before planning or implementing. That file is the current source of truth for product targets and locked rules.
+
+Locked store rules:
+
+- Egypt (`eg`) only and EGP only. Prices are major units: `450` means 450 EGP.
+- Cash on Delivery only (`pp_system_default`).
+- One shipping option: `Shipping arranged upon confirmation` at 0 EGP.
+- Phone / WhatsApp required. Guest checkout allowed.
+- English default and Arabic RTL. Arabic catalog fields are optional and fall back to English.
+- Production catalog starts empty. Vase, Panda, and Organizer are development fixtures only.
+- Keep private STL keys, costs, and manufacturing notes out of storefront responses and public line metadata.
+- Host on a Linux VPS, not Vercel. Production launch stays deferred until asked.
+- Custom printing follows the custom-print architecture and Cursor plan. Until that backend exists, `/custom-printing` is still a mock.
+
+Follow [AGENTS.md](../../AGENTS.md) for commands, Medusa conventions, and off-limits paths.
